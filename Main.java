@@ -9,9 +9,6 @@ public class Main {
                 "Bachelors Of Accounting"
         };
 
-        for (String programme : programmeName) {
-            System.out.println(programme);
-        }
 
         String[][] students = {
                 {"250001", "Jane Doe"},
@@ -137,16 +134,6 @@ public class Main {
 
             modulesByStudent[i] = modules;
 
-            System.out.println("\nStudent Name: " + studentName);
-            System.out.println("Student ID: " + studentID);
-            System.out.println("Programme: " + program);
-            System.out.println("Modules:");
-
-            for (String module : modules) {
-                System.out.println(module);
-            }
-
-            System.out.println();
         }
 
         return modulesByStudent;
