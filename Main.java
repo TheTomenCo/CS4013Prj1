@@ -1,233 +1,200 @@
-
-import java.util.Arrays;
+import java.io.IOException;
+import java.util.*;
 
 public class Main {
+
+    private static final Scanner input = new Scanner(System.in);
+
+    private static final List<Student> students = new ArrayList<>();
+    private static final Map<String, Module> modules = new LinkedHashMap<>();
+
+    private static ResultsManager resultsManager;
+
+    private static final TranscriptManager transcriptManager =
+            new TranscriptManager();
+
+    private static final QCACalculator qcaCalculator =
+            new QCACalculator();
+
+    // To be added once the relevant code is available.
+    // private static final ProgressionManager progressionManager =
+    //         new ProgressionManager();
+    //
+    // private static final ExamBoard examBoard = new ExamBoard();
+
+    // adding the csv manager
     public static void main(String[] args) {
+        try {
+            CSVManager.initialiseFiles();
+            loadStudents();
+            loadModules();
 
-        String[] programmeName = {
-                "Bachelors Of Computer Science",
-                "Bachelors Of Accounting"
-        };
+            resultsManager = new ResultsManager();
+
+            mainMenu();
 
 
-        String[][] students = {
-                {"250001", "Jane Doe"},
-                {"250002", "Alice Liddle"},
-                {"250003", "Tingle Burberry"},
-                {"250004", "Bryan Hodukavich"}
-        };
+    // loading the students in
+    private static void loadStudents() throws IOException {
+        students.clear();
 
-        for (String[] student : students) {
-            System.out.println(student[0] + " - " + student[1]);
+        for (String[] row : CSVManager.read("students.csv")) {
+            if (row.length >= 3) {
+                students.add(new Student(row[0], row[1], row[2]));
+            }
         }
-
-        // Systems modules
-        String[] systemsSemesterOne = {
-                "Introduction to Programming",
-                "Discrete Mathematics",
-                "Representation and Modelling",
-                "Foundations of Computer Science 1",
-                "Fundamentals of Computer Organisation"
-        };
-
-        String[] systemsSemesterTwo = {
-                "Games Modelling Design",
-                "Computer Maths 2",
-                "Software Development",
-                "Foundations of Computer Science 2",
-                "Computing System Organisation"
-        };
-
-        String[] systemsSemesterThree = {
-                "Operating Systems",
-                "Software Testing and Inspection",
-                "Database Systems",
-                "Object Oriented Development",
-                "Software Requirements and Modelling "
-        };
-
-        // Accounting modules
-        String[] accountingSemesterOne = {
-                "Financial Information Analysis",
-                "Corporate Finance",
-                "Taxation Theory and Practice",
-                "Finance",
-                "Capital Taxation"
-        };
-
-        String[] studentProgrammes = {
-                "Systems",
-                "Accounting",
-                "Systems",
-                "Accounting"
-        };
-
-        String[][] modulesByStudent = addModules(
-                students,
-                studentProgrammes,
-                systemsSemesterThree,
-                accountingSemesterOne
-        );
-
-        recordModuleResults results = new recordModuleResults();
-
-        String[][] recordedGrades = results.addGrades(
-                students,
-                modulesByStudent
-        );
     }
 
-    public static String[][] addModules(
-            String[][] students,
-            String[] studentProgrammes,
-            String[] systemsSemesterThree,
-            String[] accountingSemesterOne) {
+    // loading the modules in
+    private static void loadModules() throws IOException {
+        modules.clear();
 
-        if (students == null || students.length == 0) {
-            System.out.println("No students found.");
-            return new String[0][];
-        }
+        for (String[] row : CSVManager.read("modules.csv")) {
+            if (row.length >= 5) {
+                try {
+                    Module module = new Module(
+                            row[0],
+                            row[1],
+                            row[2],
+                            Integer.parseInt(row[3]),
+                            Integer.parseInt(row[4])
+                    );
 
-        if (studentProgrammes == null ||
-                studentProgrammes.length < students.length) {
+                    modules.put(module.getModuleCode(), module);
 
-            System.out.println("Student programme information is incomplete.");
-            return new String[0][];
-        }
-
-        String[][] modulesByStudent = new String[students.length][];
-
-        for (int i = 0; i < students.length; i++) {
-
-            if (students[i] == null || students[i].length < 2) {
-                System.out.println("Invalid student record.");
-                modulesByStudent[i] = new String[0];
-                continue;
+                } catch (NumberFormatException e) {
+                    System.out.println("Skipping invalid module row.");
+                }
             }
-
-            String studentID = students[i][0];
-            String studentName = students[i][1];
-            String program = studentProgrammes[i];
-
-            String[] modules;
-
-            if (program != null && program.equalsIgnoreCase("Systems")) {
-
-                modules = Arrays.copyOf(
-                        systemsSemesterThree,
-                        systemsSemesterThree.length
-                );
-
-            } else if (program != null &&
-                    program.equalsIgnoreCase("Accounting")) {
-
-                modules = Arrays.copyOf(
-                        accountingSemesterOne,
-                        accountingSemesterOne.length
-                );
-
-            } else {
-                System.out.println("No programme found for " + studentID);
-                modulesByStudent[i] = new String[0];
-                continue;
-            }
-
-            modulesByStudent[i] = modules;
-
         }
-
-        return modulesByStudent;
     }
-}
 
+    // converts the module map into a list for the QCA calculator
+    private static List<Module> getModuleList() {
+        return new ArrayList<>(modules.values());
+    }
 
-class recordModuleResults {
+    // filters results for a particular student, semester and academic year
+    private static List<Result> filterResults(
+            List<Result> allResults,
+            String studentID,
+            Integer semester,
+            Integer academicYear) {
+
+        List<Result> filteredResults = new ArrayList<>();
+
+        for (Result result : allResults) {
+
+            boolean matchesStudent = result.getStudentID()
+                    .equalsIgnoreCase(studentID);
+
+            boolean matchesSemester = semester == null
+                    || result.getSemester() == semester;
+
+            boolean matchesYear = academicYear == null
+                    || result.getAcademicYear() == academicYear;
+
+            if (matchesStudent && matchesSemester && matchesYear) {
+                filteredResults.add(result);
+            }
+        }
+
+        return filteredResults;
+    }
+
+    // formatting what you see for the system
+    private static void mainMenu() throws IOException {
+
+        boolean running = true;
 
     private static final int Credits = 6;
 
     private static final String[][] grades = {
 
-            // Jane Doe
-            {"78", "72", "56", "45", "66"},
+            System.out.println("\n================================");
+            System.out.println("     STUDENT MANAGEMENT SYSTEM");
+            System.out.println("================================");
+            System.out.println("1. Student");
+            System.out.println("2. Faculty");
+            System.out.println("3. Department");
+            System.out.println("4. Exit");
 
-            // Alice Liddle
-            {"24", "22", "79", "0", "98"},
+            int choice = readInt("Select an option: ");
 
-            // Tingle Burberry
-            {"89", "78", "90", "75", "76"},
+            switch (choice) {
+                case 1:
+                    studentMenu();
+                    break;
 
-            // Bryan Hodukavich
-            {"45", "43", "36", "38", "35"}
-    };
+                case 2:
+                    facultyMenu();
+                    break;
 
-    public String[][] addGrades(
-            String[][] students,
-            String[][] modulesByStudent) {
+                case 3:
+                    departmentMenu();
+                    break;
 
-        // Check that all required information exists
-        if (students == null || modulesByStudent == null) {
-            System.out.println("Student or module information is missing.");
-            return new String[0][];
+                case 4:
+                    running = false;
+                    break;
+
+                default:
+                    System.out.println("Invalid option.");
+            }
         }
 
-        // Check that all arrays have the same number of entries
-        if (students.length != modulesByStudent.length ||
-                students.length != grades.length) {
+        System.out.println("Application closed.");
+    }
 
-            System.out.println("Student, module and grade records do not match.");
-            return new String[0][];
+    // picking which student you're viewing
+    private static void studentMenu() {
+
+        String id = readText("Enter your student ID: ");
+        Student student = findStudent(id);
+
+        if (student == null) {
+            System.out.println("Student not found.");
+            return;
         }
 
-        // Make an array to store the grades
-        String[][] recordedGrades = new String[students.length][];
+        boolean back = false;
 
-        // Arrays to store individual student QCA and awards
-        double[] studentQCA = new double[students.length];
-        String[] studentAwards = new String[students.length];
+        while (!back) {
 
-        // Read each student
-        for (int i = 0; i < students.length; i++) {
+            System.out.println("\nSTUDENT MENU - " + student.getName());
+            System.out.println("1. View transcript");
+            System.out.println("2. View semester QCA");
+            System.out.println("3. View yearly QCA");
+            System.out.println("4. View programme QCA");
+            System.out.println("5. Logout");
 
-            // Check student information
-            if (students[i] == null || students[i].length < 2) {
-                System.out.println("Invalid student record.");
-                recordedGrades[i] = new String[0];
-                studentAwards[i] = "No award";
-                continue;
-            }
+            int choice = readInt("Select an option: ");
 
-            String studentID = students[i][0];
-            String studentName = students[i][1];
+            List<Result> all = resultsManager.getAllResults();
+            List<Module> moduleList = getModuleList();
 
-            System.out.println("\n--------------------------------");
-            System.out.println("Student ID: " + studentID);
-            System.out.println("Student Name: " + studentName);
-            System.out.println("--------------------------------");
+            switch (choice) {
 
-            // Get the modules
-            String[] modules = modulesByStudent[i];
+                case 1:
+                    transcriptManager.printTranscript(
+                            student, all, modules);
+                    break;
 
-            // Get the grades
-            String[] studentGrades = grades[i];
+                case 2: {
+                    int year = readInt("Academic year (e.g. 2026): ");
+                    int semester = readInt("Semester number: ");
 
-            // Check that the student has modules assigned
-            if (modules == null || modules.length == 0) {
-                System.out.println("No modules found for this student.");
-                recordedGrades[i] = new String[0];
-                studentAwards[i] = "No award";
-                continue;
-            }
+                    List<Result> selected = filterResults(
+                            all, id, semester, year);
 
-            // Check that the number of modules matches the grades
-            if (modules.length != studentGrades.length) {
-                System.out.println("Module and grade records do not match.");
-                recordedGrades[i] = new String[0];
-                studentAwards[i] = "No award";
-                continue;
-            }
+                    System.out.printf("Semester QCA: %.2f%n",
+                            qcaCalculator.calculateQCA(
+                                    selected, moduleList));
+                    break;
+                }
 
-            // Make somewhere to store the grades
-            recordedGrades[i] = new String[modules.length];
+                case 3: {
+                    int year = readInt("Academic year (e.g. 2026): ");
 
             // Initialise QCA
             double QCASEM = 0.0;
@@ -235,23 +202,37 @@ class recordModuleResults {
             double cumulativePoints = 0.0;
             double cumulativeCredits = 0.0;
 
-            // Read the modules
-            for (int j = 0; j < modules.length; j++) {
+                    System.out.printf("Yearly QCA: %.2f%n",
+                            qcaCalculator.calculateQCA(
+                                    selected, moduleList));
+                    break;
+                }
 
-                System.out.println("\nModule: " + modules[j]);
+                case 4: {
+                    List<Result> selected = filterResults(
+                            all, id, null, null);
 
-                // Check if a grade exists
-                if (studentGrades[j] != null) {
+                    System.out.printf(
+                            "Programme QCA (recorded results): %.2f%n",
+                            qcaCalculator.calculateQCA(
+                                    selected, moduleList));
+                    break;
+                }
 
-                    // Store the grade
-                    recordedGrades[i][j] = studentGrades[j];
+                case 5:
+                    back = true;
+                    break;
 
-                    int grade = Integer.parseInt(studentGrades[j]);
+                default:
+                    System.out.println("Invalid option.");
+            }
+        }
+    }
 
-                    System.out.println("Grade: " + recordedGrades[i][j] + "%");
-                    System.out.println("Grade successfully recorded.");
+    // formatting what the staff can see
+    private static void facultyMenu() throws IOException {
 
-                    // Check the grade and calculate QCA points
+        boolean back = false;
 
                     // Checks if it's an A1
                     if (grade >= 80) {
@@ -294,6 +275,8 @@ class recordModuleResults {
                         QCASEM = QCASEM + 2.6;
                         totalModules++;
                     }
+                    break;
+                }
 
                     // Checks if it's a C2
                     else if (grade >= 48) {
@@ -301,6 +284,7 @@ class recordModuleResults {
                         QCASEM = QCASEM + 2.4;
                         totalModules++;
                     }
+                    break;
 
                     // Checks if it's a C3
                     else if (grade >= 40) {
@@ -323,6 +307,7 @@ class recordModuleResults {
                     }
                 }
             }
+        }
 
             // Calculate QCA and determine award together
             double totalCredits = 0;
@@ -342,7 +327,8 @@ class recordModuleResults {
 
 
 
-            String award;
+    // asks the user for information like student ID
+    private static String readText(String prompt) {
 
             if ( cumulativeQCA >= 3.4) {
                 award = "First class honours";
@@ -355,6 +341,8 @@ class recordModuleResults {
             } else {
                 award = "You failed";
             }
+        }
+    }
 
             System.out.println("You got a " + cumulativeQCA +
                     " so you gained a " + award);
@@ -363,43 +351,47 @@ class recordModuleResults {
             studentQCA[i] = cumulativeQCA;
             studentAwards[i] = award;
 
+            System.out.println(
+                    "Student programme information is incomplete.");
+
+            return new String[0][];
         }
 
-        // Generate individual student transcripts
+        String[][] modulesByStudent = new String[students.length][];
+
         for (int i = 0; i < students.length; i++) {
 
             if (students[i] == null || students[i].length < 2) {
+                System.out.println("Invalid student record.");
+                modulesByStudent[i] = new String[0];
                 continue;
             }
 
-            System.out.println("\n========================================");
-            System.out.println("             STUDENT TRANSCRIPT");
-            System.out.println("========================================");
+            String program = studentProgrammes[i];
 
-            System.out.println("Student Name: " + students[i][1]);
-            System.out.println("Student ID: " + students[i][0]);
+            if (program != null
+                    && program.equalsIgnoreCase("Systems")) {
 
-            System.out.println("----------------------------------------");
-            System.out.println("                  GRADES");
-            System.out.println("----------------------------------------");
+                modulesByStudent[i] = Arrays.copyOf(
+                        systemsSemesterThree,
+                        systemsSemesterThree.length);
 
-            if (recordedGrades[i] != null) {
+            } else if (program != null
+                    && program.equalsIgnoreCase("Accounting")) {
 
-                for (int j = 0; j < modulesByStudent[i].length; j++) {
+                modulesByStudent[i] = Arrays.copyOf(
+                        accountingSemesterOne,
+                        accountingSemesterOne.length);
 
-                    System.out.println("Module: " + modulesByStudent[i][j]);
-                    System.out.println("Grade: " + recordedGrades[i][j] + "%");
-                    System.out.println();
-                }
+            } else {
+
+                System.out.println(
+                        "No programme found for " + students[i][0]);
+
+                modulesByStudent[i] = new String[0];
             }
-
-            System.out.println("----------------------------------------");
-            System.out.println("Overall QCA: " + studentQCA[i]);
-            System.out.println("Award: " + studentAwards[i]);
-            System.out.println("========================================");
         }
 
-        // Return the recorded grades
-        return recordedGrades;
+        return modulesByStudent;
     }
 }
