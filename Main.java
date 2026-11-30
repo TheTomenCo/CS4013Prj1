@@ -33,11 +33,6 @@ public class Main {
 
             mainMenu();
 
-        } catch (IOException e) {
-            System.out.println("Could not load application data: "
-                    + e.getMessage());
-        }
-    }
 
     // loading the students in
     private static void loadStudents() throws IOException {
