@@ -143,9 +143,7 @@ public class Main {
 
 class recordModuleR {
 
-    private static final int Credits = 6;
-
-    private static final String[][] grades = {
+        while (running) {
 
             // Jane Doe
             {"78", "72", "56", "45", "66"},
@@ -229,11 +227,8 @@ class recordModuleR {
             // Make somewhere to store the grades
             recordedGrades[i] = new String[modules.length];
 
-            // Initialise QCA
-            double QCASEM = 0.0;
-            int totalModules = 0;
-            double cumulativePoints = 0.0;
-            double cumulativeCredits = 0.0;
+                    List<Result> selected = filterResults(
+                            all, id, null, year);
 
             // Read the modules
             for (int j = 0; j < modules.length; j++) {
@@ -253,115 +248,157 @@ class recordModuleR {
 
                     // Check the grade and calculate QCA points
 
-                    // Checks if it's an A1
-                    if (grade >= 80) {
-                        System.out.println("The student got an A1");
-                        QCASEM = QCASEM + 4.0;
-                        totalModules++;
+        while (!back) {
+
+            System.out.println("\nFACULTY MENU");
+            System.out.println("1. Look up student transcript");
+            System.out.println("2. Submit/update module result");
+            System.out.println("3. List modules");
+            System.out.println("4. Logout");
+
+            int choice = readInt("Select an option: ");
+
+            switch (choice) {
+
+                case 1: {
+                    String id = readText("Student ID: ");
+                    Student student = findStudent(id);
+
+                    if (student == null) {
+                        System.out.println("Student not found.");
+                    } else {
+                        transcriptManager.printTranscript(
+                                student,
+                                resultsManager.getAllResults(),
+                                modules);
                     }
 
-                    // Checks if it's an A2
-                    else if (grade >= 72) {
-                        System.out.println("The student got an A2");
-                        QCASEM = QCASEM + 3.6;
-                        totalModules++;
-                    }
+                case 2:
+                    submitResult();
+                    break;
 
-                    // Checks if it's a B1
-                    else if (grade >= 64) {
-                        System.out.println("The student got a B1");
-                        QCASEM = QCASEM + 3.2;
-                        totalModules++;
+                case 3:
+                    for (Module module : modules.values()) {
+                        System.out.println(
+                                module.getModuleCode() + " - " +
+                                        module.getModuleName() + " | " +
+                                        module.getProgramme() + " | Semester " +
+                                        module.getSemester() + " | " +
+                                        module.getCredits() + " credits");
                     }
+                    break;
 
-                    // Checks if it's a B2
-                    else if (grade >= 60) {
-                        System.out.println("The student got a B2");
-                        QCASEM = QCASEM + 3.0;
-                        totalModules++;
-                    }
+                case 4:
+                    back = true;
+                    break;
 
-                    // Checks if it's a B3
-                    else if (grade >= 56) {
-                        System.out.println("The student got a B3");
-                        QCASEM = QCASEM + 2.8;
-                        totalModules++;
-                    }
-
-                    // Checks if it's a C1
-                    else if (grade >= 52) {
-                        System.out.println("The student got a C1");
-                        QCASEM = QCASEM + 2.6;
-                        totalModules++;
-                    }
-
-                    // Checks if it's a C2
-                    else if (grade >= 48) {
-                        System.out.println("The student got a C2");
-                        QCASEM = QCASEM + 2.4;
-                        totalModules++;
-                    }
-
-                    // Checks if it's a C3
-                    else if (grade >= 40) {
-                        System.out.println("The student got a C3");
-                        QCASEM = QCASEM + 2.0;
-                        totalModules++;
-                    }
-
-                    // Checks if it's a D1
-                    else if (grade >= 35) {
-                        System.out.println("The student got a D1");
-                        QCASEM = QCASEM + 1.6;
-                        totalModules++;
-                    }
-
-                    // Checks if it's an F
-                    else {
-                        System.out.println("You failed");
-                        totalModules++;
-                    }
-                }
+                default:
+                    System.out.println("Invalid option.");
             }
+        }
+    }
 
-            // Calculate QCA and determine award together
-            double totalCredits = 0;
-            double totalPoints = 0.0;
+    // submitting results
+    private static void submitResult() throws IOException {
 
-            totalPoints = QCASEM*6;
-            totalCredits = totalModules*6;
-            double semesterQCA = totalPoints / totalModules;
+        String studentID = readText("Student ID: ");
+        Student student = findStudent(studentID);
 
-            cumulativeCredits += totalCredits;
-            cumulativePoints+= totalPoints;
+        if (student == null) {
+            System.out.println("Student not found.");
+            return;
+        }
 
+        String moduleCode = readText("Module code: ").toUpperCase();
+        Module module = modules.get(moduleCode);
 
+        if (module == null) {
+            System.out.println("Module not found.");
+            return;
+        }
 
-            double cumulativeQCA = Math.round((totalPoints / totalCredits) * 100) / 100.00;
+        if (!module.getProgramme().equalsIgnoreCase(
+                student.getProgramme())) {
 
+            System.out.println(
+                    "That module is not assigned to this student's programme.");
+            return;
+        }
 
+        int semester = readInt("Semester: ");
+        int year = readInt("Academic year: ");
+        int grade = readInt("Grade (0-100): ");
 
+        if (semester < 1 || semester > 3
+                || grade < 0 || grade > 100) {
+
+            System.out.println("Invalid semester or grade.");
+            return;
+        }
+
+        resultsManager.submitResult(
+                studentID, moduleCode, semester, year, grade);
+
+        System.out.println("Result saved to results.csv.");
+    }
+
+    // department functionality to be added when the relevant classes are ready
+    private static void departmentMenu() {
+
+        System.out.println("\nDEPARTMENT MENU");
+        System.out.println("Department functionality is not available yet.");
+        System.out.println("Progression reports and exam board decisions "
+                + "will be added later.");
+    }
+
+    // finds the student object based on their ID
+    private static Student findStudent(String id) {
+
+        for (Student student : students) {
+            if (student.getStudentID().equalsIgnoreCase(id)) {
+                return student;
+            }
+        }
+
+        return null;
+    }
 
             String award;
 
-            if ( cumulativeQCA >= 3.4) {
-                award = "First class honours";
-            } else if (cumulativeQCA >= 3.0) {
-                award = "2.1 Second grade honours";
-            } else if (cumulativeQCA >= 2.6) {
-                award = "2.2 Second grade honours";
-            } else if (cumulativeQCA >= 2.0) {
-                award = "Third honours";
-            } else {
-                award = "You failed";
+        System.out.print(prompt);
+        return input.nextLine().trim();
+    }
+
+    // reads numerical input such as a grade
+    private static int readInt(String prompt) {
+
+        while (true) {
+
+            System.out.print(prompt);
+            String value = input.nextLine().trim();
+
+            try {
+                return Integer.parseInt(value);
+
+            } catch (NumberFormatException e) {
+                System.out.println("Please enter a whole number.");
             }
 
-            System.out.println("You got a " + cumulativeQCA +
-                    " so you gained a " + award);
+    // assigning modules to students
+    // loads module assignments from modules.csv
+    public static String[][] addModules(
+            String[][] students,
+            String[] studentProgrammes,
+            String[] systemsSemesterThree,
+            String[] accountingSemesterOne) {
 
-            // Store QCA and award for the transcript
-            studentQCA[i] = cumulativeQCA;
-            studentAwards[i] = award;
+        if (students == null || students.length == 0) {
+            System.out.println("No students found.");
+            return new String[0][];
+        }
+
+        if (studentProgrammes == null
+                || studentProgrammes.length < students.length) {
 
         }
 
