@@ -143,6 +143,8 @@ public class Main {
 
 class recordModuleResults {
 
+    private static final int Credits = 6;
+
     private static final String[][] grades = {
 
             // Jane Doe
@@ -229,6 +231,9 @@ class recordModuleResults {
 
             // Initialise QCA
             double QCASEM = 0.0;
+            int totalModules = 0;
+            double cumulativePoints = 0.0;
+            double cumulativeCredits = 0.0;
 
             // Read the modules
             for (int j = 0; j < modules.length; j++) {
@@ -252,85 +257,110 @@ class recordModuleResults {
                     if (grade >= 80) {
                         System.out.println("The student got an A1");
                         QCASEM = QCASEM + 4.0;
+                        totalModules++;
                     }
 
                     // Checks if it's an A2
                     else if (grade >= 72) {
                         System.out.println("The student got an A2");
                         QCASEM = QCASEM + 3.6;
+                        totalModules++;
                     }
 
                     // Checks if it's a B1
                     else if (grade >= 64) {
                         System.out.println("The student got a B1");
                         QCASEM = QCASEM + 3.2;
+                        totalModules++;
                     }
 
                     // Checks if it's a B2
                     else if (grade >= 60) {
                         System.out.println("The student got a B2");
                         QCASEM = QCASEM + 3.0;
+                        totalModules++;
                     }
 
                     // Checks if it's a B3
                     else if (grade >= 56) {
                         System.out.println("The student got a B3");
                         QCASEM = QCASEM + 2.8;
+                        totalModules++;
                     }
 
                     // Checks if it's a C1
                     else if (grade >= 52) {
                         System.out.println("The student got a C1");
                         QCASEM = QCASEM + 2.6;
+                        totalModules++;
                     }
 
                     // Checks if it's a C2
                     else if (grade >= 48) {
                         System.out.println("The student got a C2");
                         QCASEM = QCASEM + 2.4;
+                        totalModules++;
                     }
 
                     // Checks if it's a C3
                     else if (grade >= 40) {
                         System.out.println("The student got a C3");
                         QCASEM = QCASEM + 2.0;
+                        totalModules++;
                     }
 
                     // Checks if it's a D1
                     else if (grade >= 35) {
                         System.out.println("The student got a D1");
                         QCASEM = QCASEM + 1.6;
+                        totalModules++;
                     }
 
                     // Checks if it's an F
                     else {
                         System.out.println("You failed");
+                        totalModules++;
                     }
                 }
             }
 
             // Calculate QCA and determine award together
-            QCASEM = QCASEM / modules.length;
+            double totalCredits = 0;
+            double totalPoints = 0.0;
+
+            totalPoints = QCASEM*6;
+            totalCredits = totalModules*6;
+            double semesterQCA = totalPoints / totalModules;
+
+            cumulativeCredits += totalCredits;
+            cumulativePoints+= totalPoints;
+
+
+
+            double cumulativeQCA = Math.round((totalPoints / totalCredits) * 100) / 100.00;
+
+
+
 
             String award;
 
-            if (QCASEM >= 3.4) {
+            if ( cumulativeQCA >= 3.4) {
                 award = "First class honours";
-            } else if (QCASEM >= 3.0) {
+            } else if (cumulativeQCA >= 3.0) {
                 award = "2.1 Second grade honours";
-            } else if (QCASEM >= 2.6) {
+            } else if (cumulativeQCA >= 2.6) {
                 award = "2.2 Second grade honours";
-            } else if (QCASEM >= 2.0) {
+            } else if (cumulativeQCA >= 2.0) {
                 award = "Third honours";
             } else {
                 award = "You failed";
             }
 
-            System.out.println("You got a " + QCASEM +
+            System.out.println("You got a " + cumulativeQCA +
                     " so you gained a " + award);
 
             // Store QCA and award for the transcript
-            studentQCA[i] = QCASEM;
+            studentQCA[i] = cumulativeQCA;
             studentAwards[i] = award;
 
         }
